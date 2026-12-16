@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0f12">
+<title>Mafiya</title>
+<link rel="stylesheet" href="/style.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="row"><h1 class="grow"><span class="brand">MAFİYA</span><span id="hostTag" hidden> · Aparıcı</span></h1><span class="muted small" id="status"></span></div>
+
+  <!-- Ad yazma -->
+  <div id="joinView" hidden>
+    <div class="panel">
+      <h2>Oyuna qoşul</h2>
+      <form id="joinForm">
+        <input id="name" maxlength="24" placeholder="Adınız" autocomplete="nickname">
+        <button class="big" style="margin-top:12px">Qoşul</button>
+      </form>
+      <div class="err" id="joinErr"></div>
+    </div>
+  </div>
+
+  <!-- ===== OYUNÇU ===== -->
+  <div id="playerView" hidden>
+    <!-- Lobbi -->
+    <div id="pLobby" hidden>
+      <div class="panel center">
+        <div class="muted small">Siz</div>
+        <div style="font-size:26px;font-weight:700" id="meName"></div>
+        <p class="pulse" style="margin:18px 0 4px" id="waitTxt">Aparıcının kartları paylamasını gözləyin…</p>
+      </div>
+    </div>
+
+    <!-- Oyun -->
+    <div id="pGame" hidden>
+      <div id="winBanner" class="banner win" hidden></div>
+      <div id="deadBanner" class="banner dead" hidden>Siz oyundan çıxmısınız. Oyunu izləyə bilərsiniz, amma danışmayın 🤫</div>
+      <div id="nightBanner" class="banner night" hidden></div>
+      <div id="kamiBanner" class="banner kami" hidden></div>
+      <div id="annBanner" class="banner ann" hidden></div>
+
+      <div id="actionPanel" class="panel action" hidden>
+        <h2 id="actionTitle"></h2>
+        <p class="muted small" id="actionNote" hidden></p>
+        <div class="targets" id="targets"></div>
+        <div class="err" id="actionErr"></div>
+      </div>
+
+      <div id="kamiPanel" class="panel action" hidden>
+        <h2 id="kamiTitle"></h2>
+        <p class="muted small" id="kamiNote"></p>
+        <div class="targets" id="kamiTargets"></div>
+        <button class="ghost" id="kamiCancel" style="margin-top:10px">Ləğv et</button>
+        <div class="err" id="kamiErr"></div>
+      </div>
+
+      <div id="assignPanel" class="panel action" hidden>
+        <h2>Öz yerinə adam təyin et</h2>
+        <p class="muted small">Sən oyundan çıxdın. Növbəti mafiya gecələrində qərarı kim versin?</p>
+        <div class="targets" id="assignTargets"></div>
+      </div>
+
+      <p class="muted center small" style="margin-top:16px">Kartına bax, sonra yenidən bağla. Ekranını heç kimə göstərmə!</p>
+      <div class="card-area">
+        <div class="card" id="card">
+          <div class="face back">
+            <div class="emblem">🂠</div>
+            <div style="font-size:20px;font-weight:700" id="cardName"></div>
+            <div class="hint">Kartı açmaq üçün toxun</div>
+          </div>
+          <div class="face front" id="front"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="pPlayers">
+      <div class="muted small">Oyunçular (<span id="cnt">0</span>)</div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="panel" id="pHistory" hidden>
+      <div class="muted small">Elanlar</div>
+      <div id="history"></div>
+    </div>
+  </div>
+
+  <!-- ===== APARICI ===== -->
+  <div id="hostView" hidden>
+    <div class="host-divider" id="hostDivider" hidden>Aparıcı paneli</div>
+
+    <div id="hLobby" hidden>
+      <div class="panel join">
+        <div class="qr" id="qr"><span class="muted small">QR</span></div>
+        <div>
+          <div class="muted small">Oyun kodu</div>
+          <div class="code" id="code"></div>
+          <div class="muted small" style="margin-top:10px" id="linkHint">Oyunçular QR kodu oxutsun və ya bu linki telefonda açsın:</div>
+          <div class="link" id="link"></div>
+          <button class="ghost tiny" id="copyLink" style="margin-top:8px">Linki kopyala</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Rollar</h2>
+        <div class="counts" id="counts"></div>
+        <p class="muted small" id="summary"></p>
+        <button class="big" id="deal">Kartları payla</button>
+        <div class="err" id="dealErr"></div>
+      </div>
+    </div>
+
+    <div id="hGame" hidden>
+      <div class="panel">
+        <div class="row"><b class="grow" id="roundTxt"></b><span class="muted small" id="hostSecret"></span></div>
+        <div class="night-btns">
+          <button data-step="komissar">🕵️ Komissar gecəsi</button>
+          <button data-step="doctor">🩺 Həkim gecəsi</button>
+          <button data-step="mafia">🗡️ Mafiya gecəsi</button>
+        </div>
+        <div class="host-note" id="hostNote"></div>
+        <div class="muted small" id="hostChoice"></div>
+        <button class="ghost tiny" id="cancelNight" hidden>Gecəni dayandır</button>
+        <div class="err" id="hostErr"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Oyunçular (<span id="hN">0</span>)</h2>
+      <table>
+        <thead><tr><th>#</th><th>Ad</th><th id="roleTh">Kart</th><th></th></tr></thead>
+        <tbody id="hList"></tbody>
+      </table>
+    </div>
+
+    <div class="panel" id="hFooter" hidden>
+      <div class="row">
+        <button id="redeal">Yenidən payla</button>
+        <button class="ghost" id="reset">Lobbiyə qayıt</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const gameId = location.pathname.split('/').pop().toUpperCase();
+const PKEY = `mafiya:${gameId}`, HKEY = `mafiya-host:${gameId}`;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const ICONS = { don: '🎩', mafia: '🗡️', komissar: '🕵️', doctor: '🩺', kamikadze: '💣', citizen: '🏠' };
+const ROLE_NAMES = { don: 'Don', mafia: 'Mafiya', komissar: 'Komissar', doctor: 'Həkim', kamikadze: 'Kamikadze', citizen: 'Dinc sakin' };
+let kamiOpen = false;
+const STEP_TXT = { komissar: '🕵️ Komissar gecəsi', doctor: '🩺 Həkim gecəsi', mafia: '🗡️ Mafiya gecəsi' };
+
+// Köhnə aparıcı linki: /host/ABCD#token → tokeni yadda saxla
+if (location.hash.length > 1) {
+  localStorage.setItem(HKEY, location.hash.slice(1));
+  history.replaceState(null, '', `/g/${gameId}`);
+}
+let hostToken = localStorage.getItem(HKEY);
+let playerId = localStorage.getItem(PKEY);
+let H = null, P = null, lastJson = '', lastRound = -1, lastAnn = 0, gone = false;
+
+// ---------- Server ----------
+async function api(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gameId, ...body }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Xəta baş verdi.');
+  return d;
+}
+const hostAct = (a, extra = {}) => api(`/api/host/${a}`, { hostToken, ...extra }).then(fetchState);
+const playerAct = (extra) => api('/api/action', { playerId, ...extra }).then(fetchState);
+
+async function fetchState() {
+  if (gone) return;
+  if (!hostToken && !playerId) { show(); return; }
+  const qs = new URLSearchParams({ game: gameId });
+  if (hostToken) qs.set('host', hostToken);
+  if (playerId) qs.set('player', playerId);
+  try {
+    const r = await fetch(`/api/state?${qs}`, { cache: 'no-store' });
+    if (r.status === 404) {
+      gone = true; localStorage.removeItem(PKEY); localStorage.removeItem(HKEY);
+      document.querySelector('.wrap').innerHTML += '<div class="panel">Bu oyun tapılmadı (server yenidən başladılıb ola bilər). <a class="btn" href="/">Ana səhifə</a></div>';
+      return;
+    }
+    if (r.status === 403) { localStorage.removeItem(HKEY); hostToken = null; }
+    const t = await r.text();
+    $('status').textContent = '● canlı';
+    if (t !== lastJson) {
+      lastJson = t;
+      const d = JSON.parse(t);
+      H = d.host || null; P = d.player || null;
+      if (P && P.removed) { localStorage.removeItem(PKEY); playerId = null; P = null; $('joinErr').textContent = 'Aparıcı sizi siyahıdan sildi.'; }
+      render();
+    }
+  } catch { $('status').textContent = 'yenidən qoşulur…'; }
+}
+(async function loop() { await fetchState(); if (!gone) setTimeout(loop, 1500); })();
+
+// ---------- Qoşulma ----------
+$('joinForm').onsubmit = async e => {
+  e.preventDefault();
+  $('joinErr').textContent = '';
+  try {
+    const d = await api('/api/join', { name: $('name').value });
+    playerId = d.playerId; localStorage.setItem(PKEY, playerId);
+    lastJson = ''; fetchState();
+  } catch (err) { $('joinErr').textContent = err.message; }
+};
+
+function show() {
+  $('joinView').hidden = !!(playerId || hostToken);
+  $('playerView').hidden = !P;
+  $('hostView').hidden = !H;
+  $('hostTag').hidden = !H;
+  $('hostDivider').hidden = !(H && P);
+}
+
+function render() {
+  show();
+  if (P) renderPlayer();
+  if (H) renderHost();
+}
+
+// ---------- Oyunçu ekranı ----------
+$('card').onclick = e => { if (!e.target.closest('.no-flip')) $('card').classList.toggle('open'); };
+
+function renderPlayer() {
+  const s = P;
+  const inGame = s.phase !== 'lobby' && s.role;
+  $('pLobby').hidden = inGame;
+  $('pGame').hidden = !inGame;
+  $('meName').textContent = s.me.name;
+  $('waitTxt').textContent = H ? 'Hamı qoşulandan sonra aşağıdakı aparıcı panelindən kartları paylayın.' : 'Aparıcının kartları paylamasını gözləyin…';
+  $('cardName').textContent = s.me.name;
+  $('cnt').textContent = s.players.length;
+  $('chips').innerHTML = s.players.map(p =>
+    `<span class="chip ${p.id === s.me.id ? 'me' : ''} ${p.alive ? '' : 'out'}">${esc(p.name)}${p.role ? ` · ${ROLE_NAMES[p.role]}` : ''}</span>`).join('');
+  if (!inGame) return;
+
+  if (s.round !== lastRound) { $('card').classList.remove('open'); lastRound = s.round; buzz(); }
+
+  // Elanlar
+  const anns = s.announcements || [];
+  const latest = anns[anns.length - 1];
+  // Oyun bitəndə qələbə yazısı ayrıca göstərilir, onun altında isə son hadisə
+  const shown = s.phase === 'over' ? anns[anns.length - 2] : latest;
+  $('annBanner').hidden = !shown;
+  if (shown) {
+    $('annBanner').className = `banner ann ${shown.kind}`;
+    $('annBanner').textContent = shown.text;
+  }
+  if (latest && latest.id > lastAnn) { if (lastAnn) { buzz(); flash($('annBanner')); } lastAnn = latest.id; }
+  $('pHistory').hidden = anns.length < 2;
+  $('history').innerHTML = anns.slice().reverse().map(a => `<div class="hist ${a.kind}">${esc(a.text)}</div>`).join('');
+
+  $('winBanner').hidden = s.phase !== 'over';
+  if (s.phase === 'over') $('winBanner').textContent = latest ? latest.text : 'Oyun bitdi';
+  $('deadBanner').hidden = s.me.alive || s.phase === 'over';
+
+  // Gecə
+  const myTurn = !!s.action;
+  $('nightBanner').hidden = !s.step || myTurn;
+  if (s.step) $('nightBanner').textContent = `${STEP_TXT[s.step]} — hamı gözlərini yumsun 🌙`;
+  $('actionPanel').hidden = !myTurn;
+  if (myTurn) {
+    if ($('actionPanel').dataset.step !== s.action.step + s.round) { buzz(); $('actionPanel').dataset.step = s.action.step + s.round; }
+    $('actionTitle').textContent = s.action.title;
+    $('actionNote').hidden = !s.action.note;
+    $('actionNote').textContent = s.action.note || '';
+    $('targets').innerHTML = s.action.targets.map(t =>
+      `<button class="target" data-id="${t.id}" data-name="${esc(t.name)}">${esc(t.name)}</button>`).join('');
+  } else $('actionPanel').dataset.step = '';
+
+  // Kamikadze
+  const k = s.kamikaze;
+  $('kamiBanner').hidden = !s.kamikazeChoosing || (k && k.pending);
+  if (s.kamikazeChoosing) $('kamiBanner').textContent = `💣 Kamikadze ${s.kamikazeChoosing} özü ilə aparacağı adamı seçir…`;
+  if (!k) kamiOpen = false;
+  const kamiShow = !!k && (k.pending || kamiOpen);
+  $('kamiPanel').hidden = !kamiShow;
+  if (kamiShow) {
+    if (k.pending && $('kamiPanel').dataset.p !== '1') buzz();
+    $('kamiPanel').dataset.p = k.pending ? '1' : '';
+    $('kamiTitle').textContent = k.pending ? '💣 Oyundan çıxdın. Özünlə kimi aparırsan?' : '💣 Partla: özünlə kimi aparırsan?';
+    $('kamiNote').textContent = k.pending ? 'Seçdiyin oyunçu da oyundan çıxacaq. Seçimin hamının ekranında görünəcək.'
+      : 'Sən və seçdiyin oyunçu birlikdə oyundan çıxacaqsınız. Seçimin hamının ekranında görünəcək.';
+    $('kamiCancel').hidden = k.pending;
+    const html = k.targets.map(t => `<button class="target" data-id="${t.id}" data-name="${esc(t.name)}">${esc(t.name)}</button>`).join('');
+    if ($('kamiTargets').dataset.html !== html) { $('kamiTargets').dataset.html = html; $('kamiTargets').innerHTML = html; }
+  }
+
+  $('assignPanel').hidden = !s.assignOptions;
+  if (s.assignOptions) $('assignTargets').innerHTML = s.assignOptions.map(t =>
+    `<button class="target" data-id="${t.id}" data-name="${esc(t.name)}">${esc(t.name)}</button>`).join('');
+
+  // Kart (hamısı eyni rəngdə)
+  const r = s.role;
+  let extra = '';
+  if (r.team === 'mafia') {
+    const mates = s.teammates.length
+      ? s.teammates.map(m => `<div class="${m.alive ? '' : 'gone'}">${esc(m.name)}${m.role === 'Don' ? ' <small>(Don)</small>' : ''}${m.leader ? ' <small>· qərar verir</small>' : ''}${m.alive ? '' : ' <small>· çıxıb</small>'}</div>`).join('')
+      : '<div style="opacity:.7">Sən təksən</div>';
+    let lead = '';
+    if (s.isLeader) {
+      lead = `<div class="lead">Mafiya gecəsində qərarı <b>sən</b> verirsən.</div>`;
+      if (s.successorOptions.length) {
+        lead += `<label class="no-flip succ">Varisin (sən çıxsan, qərarı o verəcək):
+          <select id="succSel"><option value="">— seçilməyib —</option>${s.successorOptions.map(o =>
+            `<option value="${o.id}" ${o.name === s.successor ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>`;
+      }
+    } else if (s.leaderName) lead = `<div class="lead">Qərar verən: <b>${esc(s.leaderName)}</b></div>`;
+    extra = `<div class="mates"><b>Mafiya yoldaşların</b>${mates}${lead}</div>`;
+  }
+  if (r.key === 'kamikadze' && k && !k.pending) {
+    extra = `<button class="no-flip kami-btn" id="kamiBtn">💣 Partla</button>`;
+  } else if (r.key === 'kamikadze' && s.me.alive === false) {
+    extra = '';
+  }
+  const html = `
+    <div class="icon">${ICONS[r.key] || '❔'}</div>
+    <div class="role">${esc(r.name)}</div>
+    <div class="desc">${esc(r.desc)}</div>
+    ${extra}
+    <div class="small" style="margin-top:16px;opacity:.6">Bağlamaq üçün toxun</div>`;
+  if ($('front').dataset.html === html) return;
+  $('front').dataset.html = html;
+  $('front').innerHTML = html;
+  const kb = $('kamiBtn');
+  if (kb) kb.onclick = () => { kamiOpen = true; $('card').classList.remove('open'); lastJson = ''; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const sel = $('succSel');
+  if (sel) sel.onchange = () => playerAct({ type: 'successor', target: sel.value || null }).catch(e => alert(e.message));
+}
+
+$('targets').onclick = async e => {
+  const b = e.target.closest('button.target'); if (!b || !P || !P.action) return;
+  if (!confirm(`${b.dataset.name} — ${P.action.verb}?`)) return;
+  $('actionErr').textContent = '';
+  try { await playerAct({ type: 'night', step: P.action.step, target: b.dataset.id }); }
+  catch (err) { $('actionErr').textContent = err.message; }
+};
+$('kamiCancel').onclick = () => { kamiOpen = false; render(); };
+$('kamiTargets').onclick = async e => {
+  const b = e.target.closest('button.target'); if (!b || !P || !P.kamikaze) return;
+  const q = P.kamikaze.pending ? `Özünlə ${b.dataset.name} oyunçusunu aparırsan?` : `Partlayırsan? ${b.dataset.name} səninlə birlikdə oyundan çıxacaq.`;
+  if (!confirm(q)) return;
+  $('kamiErr').textContent = '';
+  try { await playerAct({ type: 'kamikaze', target: b.dataset.id }); kamiOpen = false; }
+  catch (err) { $('kamiErr').textContent = err.message; }
+};
+$('assignTargets').onclick = async e => {
+  const b = e.target.closest('button.target'); if (!b) return;
+  if (!confirm(`Qərar verən şəxs ${b.dataset.name} olsun?`)) return;
+  playerAct({ type: 'assign', target: b.dataset.id }).catch(err => alert(err.message));
+};
+
+function buzz() { if (navigator.vibrate) navigator.vibrate(150); }
+function flash(el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+
+// ---------- Aparıcı ekranı ----------
+let linkReady = false;
+async function setupLink() {
+  if (linkReady) return; linkReady = true;
+  $('code').textContent = gameId;
+  let base = location.origin;
+  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+    try {
+      const info = await (await fetch('/api/info')).json();
+      if (info.lan.length) { base = `http://${info.lan[0]}:${info.port}`; $('linkHint').textContent += ' (eyni Wi-Fi şəbəkəsində)'; }
+    } catch {}
+  }
+  const url = `${base}/g/${gameId}`;
+  $('link').textContent = url;
+  $('copyLink').onclick = () => navigator.clipboard.writeText(url).then(() => { $('copyLink').textContent = 'Kopyalandı ✓'; });
+  if (window.qrcode) { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createImgTag(5, 0); }
+  else $('qr').innerHTML = '<span class="small" style="color:#666;text-align:center">QR yüklənmədi.<br>Linki göndərin.</span>';
+}
+
+const ORDER = [['don', 'Don'], ['mafia', 'Mafiya'], ['komissar', 'Komissar'], ['doctor', 'Həkim'], ['kamikadze', 'Kamikadze']];
+let counts = {}, touched = false;
+function autoCounts(n) {
+  const m = n < 6 ? 1 : n < 9 ? 2 : n < 12 ? 3 : 4;
+  return { don: m >= 2 ? 1 : 0, mafia: m >= 2 ? m - 1 : m, komissar: n >= 4 ? 1 : 0, doctor: n >= 5 ? 1 : 0, kamikadze: n >= 7 ? 1 : 0 };
+}
+function renderCounts(n) {
+  if (!touched) counts = autoCounts(n);
+  $('counts').innerHTML = ORDER.map(([k, label]) => `
+    <div class="count"><label>${label}</label>
+      <div class="stepper"><button data-k="${k}" data-d="-1">−</button><span>${counts[k]}</span><button data-k="${k}" data-d="1">+</button></div>
+    </div>`).join('');
+  const special = Object.values(counts).reduce((a, b) => a + b, 0);
+  const maf = counts.don + counts.mafia;
+  $('summary').textContent = n < 3 ? `Oyunçuların qoşulmasını gözləyin (ən azı 3 nəfər lazımdır, indi ${n}).`
+    : special > n ? `Rol sayı (${special}) oyunçu sayından (${n}) çoxdur.`
+    : `${n} oyunçu: ${maf} mafiya, ${n - maf} şəhər sakini (${n - special} dinc sakin).`;
+  $('deal').disabled = n < 3 || special > n || maf < 1;
+}
+$('counts').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  counts[k] = Math.max(0, counts[k] + Number(b.dataset.d));
+  if (k === 'don') counts.don = Math.min(counts.don, 1);
+  touched = true; renderCounts(H.players.length);
+};
+$('deal').onclick = () => { $('dealErr').textContent = ''; hostAct('deal', { counts }).catch(e => $('dealErr').textContent = e.message); };
+$('redeal').onclick = () => { if (confirm('Kartlar yenidən paylansın? Hamı oyuna qayıdacaq.')) hostAct('deal', { counts }).catch(e => alert(e.message)); };
+$('reset').onclick = () => { if (confirm('Lobbiyə qayıdılsın? Yeni oyunçular qoşula biləcək.')) hostAct('reset').catch(e => alert(e.message)); };
+document.querySelector('.night-btns').onclick = e => {
+  const b = e.target.closest('button[data-step]'); if (!b) return;
+  $('hostErr').textContent = '';
+  hostAct('night', { step: b.dataset.step }).catch(err => $('hostErr').textContent = err.message);
+};
+$('cancelNight').onclick = () => hostAct('cancel-night').catch(e => alert(e.message));
+$('hList').onclick = e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const { act, id, name } = b.dataset;
+  const q = { kick: `${name} siyahıdan silinsin?`, eliminate: `${name} oyundan çıxarılsın?`, revive: `${name} oyuna qaytarılsın?` }[act];
+  if (confirm(q)) hostAct(act, { playerId: id }).catch(err => alert(err.message));
+};
+
+function renderHost() {
+  const s = H;
+  const lobby = s.phase === 'lobby';
+  $('hLobby').hidden = !lobby;
+  $('hGame').hidden = lobby;
+  $('hFooter').hidden = lobby;
+  if (lobby) { setupLink(); renderCounts(s.players.length); }
+  else {
+    $('roundTxt').textContent = s.phase === 'over' ? `Raund ${s.round}: oyun bitdi` : `Raund ${s.round}`;
+    $('hostSecret').textContent = s.hostPlays && s.phase !== 'over' ? 'Siz də oynayırsınız — kartlar gizlidir' : '';
+    $('hostNote').textContent = s.kamikazeChoosing ? `💣 Kamikadze ${s.kamikazeChoosing} özü ilə aparacağı adamı seçir…`
+      : s.step ? `${STEP_TXT[s.step]}: seçim gözlənilir…` : (s.hostNote || 'Gecə mərhələsini seçin.');
+    $('hostNote').classList.toggle('pulse', !!(s.step || s.kamikazeChoosing));
+    const info = [s.lastChoice, s.protected ? `Qorunan: ${s.protected}` : '', s.leader ? `Mafiyada qərar verən: ${s.leader}` : ''].filter(Boolean);
+    $('hostChoice').textContent = info.join(' · ');
+    $('cancelNight').hidden = !s.step;
+    document.querySelectorAll('.night-btns button').forEach(b => {
+      b.disabled = s.phase !== 'dealt';
+      b.classList.toggle('active', b.dataset.step === s.step);
+    });
+  }
+  const showRoles = s.players.some(p => p.role);
+  $('roleTh').textContent = showRoles ? 'Kart' : (lobby ? '' : 'Vəziyyət');
+  $('hN').textContent = s.players.length;
+  $('hList').innerHTML = s.players.length ? s.players.map((p, i) => {
+    let roleCell = '';
+    if (p.role) roleCell = `<span class="badge ${p.role === 'don' ? 'don' : ['don', 'mafia'].includes(p.role) ? 'mafia' : 'city'}">${ROLE_NAMES[p.role]}</span>`;
+    if (!lobby && !p.alive) roleCell += ' <span class="badge out">çıxıb</span>';
+    let btn = '';
+    if (lobby) btn = `<button class="ghost tiny" data-act="kick" data-id="${p.id}" data-name="${esc(p.name)}">Sil</button>`;
+    else if (s.phase === 'dealt') btn = p.alive
+      ? `<button class="tiny danger" data-act="eliminate" data-id="${p.id}" data-name="${esc(p.name)}">Oyundan çıxar</button>`
+      : `<button class="ghost tiny" data-act="revive" data-id="${p.id}" data-name="${esc(p.name)}">Qaytar</button>`;
+    return `<tr class="${!lobby && !p.alive ? 'out' : ''}">
+      <td class="muted">${i + 1}</td>
+      <td><span class="dot ${p.online ? 'on' : ''}"></span>${esc(p.name)}</td>
+      <td>${roleCell}</td>
+      <td style="text-align:right">${btn}</td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="muted">Hələ heç kim qoşulmayıb.</td></tr>';
+}
+
+show();
+</script>
+</body>
+</html>

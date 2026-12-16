@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mafiya</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="brand">MAFİYA</span></h1>
+  <p class="muted">Canlı oyun üçün kart paylama. Aparıcı oyun yaradır, oyunçular telefonla qoşulur.</p>
+
+  <div class="panel">
+    <h2>Aparıcıyam</h2>
+    <label class="check"><input type="checkbox" id="plays"> Özüm də oynayacam</label>
+    <p class="muted small" id="playsHint">Kartları payladıqdan sonra kimdə hansı kartın olduğunu görəcəksiniz.</p>
+    <input id="hostName" maxlength="24" placeholder="Adınız" hidden>
+    <button class="big" id="create" style="margin-top:12px">Yeni oyun yarat</button>
+    <div class="err" id="cerr"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Oyunçuyam</h2>
+    <p class="muted small">Aparıcının ekranındakı 4 hərfli kodu yazın və ya QR kodu oxudun.</p>
+    <form class="row" id="joinForm">
+      <input class="grow" id="code" maxlength="4" placeholder="Məs: K7QX" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px;width:auto">
+      <button>Qoşul</button>
+    </form>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+$('plays').onchange = () => {
+  const on = $('plays').checked;
+  $('hostName').hidden = !on;
+  $('playsHint').textContent = on
+    ? 'Siz də kart alacaqsınız. Oyun bitənə qədər başqalarının kartlarını görməyəcəksiniz, yalnız oyunu idarə edəcəksiniz.'
+    : 'Kartları payladıqdan sonra kimdə hansı kartın olduğunu görəcəksiniz.';
+  if (on) $('hostName').focus();
+};
+$('create').onclick = async () => {
+  $('cerr').textContent = '';
+  const hostPlays = $('plays').checked;
+  try {
+    const r = await fetch('/api/create', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hostPlays, name: $('hostName').value }) });
+    const d = await r.json();
+    if (!r.ok) { $('cerr').textContent = d.error; return; }
+    localStorage.setItem(`mafiya-host:${d.gameId}`, d.hostToken);
+    if (d.playerId) localStorage.setItem(`mafiya:${d.gameId}`, d.playerId);
+    location.href = `/g/${d.gameId}`;
+  } catch { $('cerr').textContent = 'Serverə qoşulmaq olmadı.'; }
+};
+$('joinForm').onsubmit = e => {
+  e.preventDefault();
+  const c = $('code').value.trim().toUpperCase();
+  if (c.length === 4) location.href = `/g/${c}`;
+};
+</script>
+</body>
+</html>
